@@ -1,5 +1,6 @@
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import QPoint, QRect
+from PyQt6.QtGui import QCursor
 
 
 def mask_ip_address(ip: str) -> str:
@@ -45,7 +46,8 @@ def snap_to_edges(raw_x: int, raw_y: int, w: int, h: int) -> QPoint:
 
 
 def calculate_widget_pos(cfg: dict, w: int, h: int, old_w: int = 0, old_h: int = 0) -> QPoint:
-    screen = QApplication.primaryScreen()
+    # Угол выбирается на том мониторе, где сейчас курсор, иначе — на основном.
+    screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
     if not screen:
         return QPoint(0, 0)
 

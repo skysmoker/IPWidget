@@ -77,6 +77,8 @@ TRANSLATIONS = {
         "upd_dev_saved": "Запущена dev-версия (.py). Новый бинарник сохранён как:\n{dest}",
         "upd_save_err": "Не удалось сохранить файл: {error}",
         "upd_bat_err": "Ошибка запуска установщика: {error}",
+        "upd_integrity_err": "Контрольная сумма обновления не совпала с указанной в релизе. Файл удалён, обновление отменено.",
+        "upd_no_write": "Нет прав на запись в папку приложения:\n{dir}\nСкачайте новую версию вручную со страницы релизов.",
     },
     "en": {
         # Main widget
@@ -153,6 +155,8 @@ TRANSLATIONS = {
         "upd_dev_saved": "Running dev version (.py). New binary saved as:\n{dest}",
         "upd_save_err": "Failed to save file: {error}",
         "upd_bat_err": "Failed to launch installer: {error}",
+        "upd_integrity_err": "The update checksum does not match the one published in the release. The file was deleted and the update was cancelled.",
+        "upd_no_write": "Cannot write to the application folder:\n{dir}\nDownload the new version manually from the releases page.",
     },
 }
 

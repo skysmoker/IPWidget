@@ -4,6 +4,7 @@ from PyQt6.QtGui import QIcon, QAction, QPixmap, QPainter, QColor
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from config import APP_NAME, ICON_PNG_PATH, ICON_ICO_PATH
 from i18n import t
+from positioning import mask_ip_address
 
 
 def _build_tray_icon() -> QIcon:
@@ -108,9 +109,11 @@ class WidgetTray(QObject):
         self._widget_visible = visible
         self.toggle_action.setText(t("tray_hide") if visible else t("tray_show"))
 
-    def update_status(self, ip: str, loc_desc: str, ipv6: str = ""):
-        self.status_action.setText(f"{loc_desc} · {ip}")
-        self.tray.setToolTip(f"{APP_NAME}: {loc_desc} ({ip})")
+    def update_status(self, ip: str, loc_desc: str, ipv6: str = "", mask: bool = False):
+        shown_ip = mask_ip_address(ip) if mask else ip
+        shown_ipv6 = mask_ip_address(ipv6) if (mask and ipv6) else ipv6
+        self.status_action.setText(f"{loc_desc} · {shown_ip}")
+        self.tray.setToolTip(f"{APP_NAME}: {loc_desc} ({shown_ip})")
         self.copy_ipv6_action.setVisible(bool(ipv6))
 
     def notify_ip_change(self, ip: str, loc_desc: str):

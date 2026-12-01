@@ -1,4 +1,4 @@
-﻿import sys
+import sys
 import os
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel,
@@ -47,9 +47,14 @@ class IpWorker(QThread):
     def __init__(self, apis: list):
         super().__init__()
         self.apis = apis
+        self._stopped = False
+
+    def stop(self):
+        """Просит поток завершиться между запросами к API."""
+        self._stopped = True
 
     def run(self):
-        self.result_ready.emit(fetch_ip_info(self.apis))
+        self.result_ready.emit(fetch_ip_info(self.apis, should_stop=lambda: self._stopped))
 
 
 class IPWidget(QWidget):
@@ -354,7 +359,11 @@ class IPWidget(QWidget):
 
         flag_path = info.get("flag_path", "")
         if flag_path and os.path.exists(flag_path):
-            self.flag_label.setPixmap(QPixmap(flag_path))
+            pixmap = QPixmap(flag_path)
+            if not pixmap.isNull():
+                self.flag_label.setPixmap(pixmap)
+            else:
+                self.flag_label.clear()
         else:
             self.flag_label.clear()
 
@@ -365,7 +374,7 @@ class IPWidget(QWidget):
         self._position_window()
 
         loc_desc = f"{new_alpha3}, {new_city}" if new_city else new_alpha3
-        self.tray.update_status(new_ip, loc_desc, self.current_ipv6)
+        self.tray.update_status(new_ip, loc_desc, self.current_ipv6, mask=bool(self.cfg.get("mask_ip", False)))
 
         if changed and self.cfg.get("notify_on_change", True):
             self.tray.notify_ip_change(new_ip, loc_desc)
@@ -534,7 +543,12 @@ class IPWidget(QWidget):
         )
         if self.current_ip:
             loc_desc = f"{self.current_alpha3}, {self.current_city}" if self.current_city else self.current_alpha3
-            self.tray.update_status(self.current_ip, loc_desc, self.current_ipv6)
+            self.tray.update_status(
+                self.current_ip,
+                loc_desc,
+                self.current_ipv6,
+                mask=bool(self.cfg.get("mask_ip", False)),
+            )
 
         self._reset_backoff_and_timer()
         self._apply_window_flags(initial=False)
@@ -542,6 +556,9 @@ class IPWidget(QWidget):
         self._position_window()
 
     def _quit_app(self):
+        if self.worker is not None and self.worker.isRunning():
+            self.worker.stop()
+            self.worker.wait(3000)
         self.session_watcher.cleanup()
         self.hover_card.hide()
         self.tray.hide()

@@ -1,11 +1,14 @@
-﻿import os
+import os
 import json
+import logging
 import sys
 import winreg
+from logging.handlers import RotatingFileHandler
+
 from i18n import get_system_language
 
 APP_NAME = "IPWidget"
-APP_VERSION = "0.6.1"
+APP_VERSION = "0.7.0"
 AUTHOR_NAME = "SkySmoker"
 AUTHOR_URL = "https://t.me/SkySmoker"
 GITHUB_REPO = "skysmoker/IPWidget"
@@ -21,12 +24,30 @@ os.makedirs(APPDATA_DIR, exist_ok=True)
 CONFIG_PATH = os.path.join(APPDATA_DIR, "config.json")
 
 FLAGS_DIR = os.path.join(APPDATA_DIR, "flags")
+LOG_PATH = os.path.join(APPDATA_DIR, "ipwidget.log")
 ICON_PNG_PATH = os.path.join(RESOURCE_DIR, "app.png")
 ICON_ICO_PATH = os.path.join(RESOURCE_DIR, "app.ico")
 
+
+def _setup_logger() -> logging.Logger:
+    """Файловый лог рядом с конфигом: нужен для разбора проблем пользователей."""
+    log = logging.getLogger(APP_NAME)
+    if log.handlers:
+        return log
+    log.setLevel(logging.INFO)
+    try:
+        handler = RotatingFileHandler(LOG_PATH, maxBytes=512 * 1024, backupCount=2, encoding="utf-8")
+        handler.setFormatter(logging.Formatter("[%(asctime)s] [%(levelname)s] %(message)s", "%Y-%m-%d %H:%M:%S"))
+        log.addHandler(handler)
+    except OSError:
+        log.addHandler(logging.NullHandler())
+    return log
+
+
+logger = _setup_logger()
+
 DEFAULT_APIS = [
     "https://ipwho.is/",
-    "http://ip-api.com/json/?fields=status,countryCode,query,city,isp,org,timezone",
     "https://get.geojs.io/v1/ip/geo.json",
     "https://ipinfo.io/json",
     "https://api.country.is/"
@@ -64,28 +85,35 @@ def load_config() -> dict:
                 if not saved_apis or saved_apis[0].startswith("https://api.country.is"):
                     merged["apis"] = DEFAULT_APIS.copy()
                 else:
-                    updated = [
-                        DEFAULT_APIS[1] if u.startswith("http://ip-api.com/json/") else u
-                        for u in saved_apis
-                    ]
+                    # Убираем незащищённые HTTP-эндпоинты из старых конфигов.
+                    updated = [u for u in saved_apis if not u.startswith("http://")]
                     if "https://get.geojs.io/v1/ip/geo.json" not in updated:
-                        updated.insert(2, "https://get.geojs.io/v1/ip/geo.json")
-                    merged["apis"] = updated
+                        updated.insert(1, "https://get.geojs.io/v1/ip/geo.json")
+                    merged["apis"] = updated or DEFAULT_APIS.copy()
                 if source_path == LEGACY_CONFIG_PATH:
                     save_config(merged)
                 return merged
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Не удалось прочитать конфиг %s: %s", source_path, exc)
+            try:
+                os.replace(source_path, source_path + ".broken")
+            except OSError:
+                pass
     return DEFAULT_CONFIG.copy()
 
 
 def save_config(cfg: dict):
+    """Пишет конфиг атомарно: сначала временный файл, затем замена."""
     try:
         os.makedirs(APPDATA_DIR, exist_ok=True)
-        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+        tmp_path = CONFIG_PATH + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=4, ensure_ascii=False)
-    except Exception:
-        pass
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, CONFIG_PATH)
+    except OSError as exc:
+        logger.warning("Не удалось сохранить настройки: %s", exc)
 
 
 def is_windows_light_theme() -> bool:

@@ -1,6 +1,8 @@
-﻿import os
+import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 # Запускаем Qt в режиме без вывода окон на экран, если возможно
@@ -13,7 +15,7 @@ import i18n
 from config import DEFAULT_CONFIG, APP_VERSION
 from network import iso2_to_iso3, normalize_city, _parse_response
 from positioning import mask_ip_address
-from updater import parse_version
+from updater import parse_version, sha256_file, verify_digest
 from hover_card import HoverCard
 from settings_ui import SettingsDialog
 from tray import WidgetTray
@@ -55,6 +57,7 @@ class TestLocalization(unittest.TestCase):
             "notes": "Bug fixes",
             "error": "Timeout",
             "dest": "C:\\IPWidget_latest.exe",
+            "dir": "C:\\Apps\\IPWidget",
         }
         for lang in ("ru", "en"):
             i18n.set_language(lang)
@@ -100,6 +103,18 @@ class TestCoreLogic(unittest.TestCase):
         self.assertTrue(parse_version("0.10.0") > parse_version("0.6.1"))
         self.assertFalse(parse_version("v0.6.1") > parse_version(APP_VERSION))
 
+    def test_update_digest_verification(self):
+        """Проверяем, что обновление принимается только с верной SHA-256."""
+        with tempfile.TemporaryDirectory() as tmp:
+            file_path = Path(tmp) / "update.exe"
+            file_path.write_bytes(b"IPWidget test payload")
+            digest = sha256_file(str(file_path))
+
+            self.assertTrue(verify_digest(str(file_path), digest))
+            self.assertTrue(verify_digest(str(file_path), f"sha256:{digest}"))
+            self.assertFalse(verify_digest(str(file_path), "0" * 64))
+            self.assertFalse(verify_digest(str(file_path), ""))
+
 
 class TestUIComponents(unittest.TestCase):
     @classmethod
@@ -127,6 +142,16 @@ class TestUIComponents(unittest.TestCase):
             tray.retranslate_ui(visible=True, has_ip=False)
             tray.update_status("1.1.1.1", "AUS, Sydney", "2606:4700::1111")
             tray.hide()
+
+    def test_tray_masks_ip_when_privacy_enabled(self):
+        """Приватный режим должен скрывать адрес и в подсказке трея."""
+        i18n.set_language("en")
+        tray = WidgetTray()
+        tray.update_status("89.125.10.20", "FIN, Helsinki", "2a00:1450:4001::1", mask=True)
+
+        self.assertIn("89.125.•••.•••", tray.status_action.text())
+        self.assertIn("89.125.•••.•••", tray.tray.toolTip())
+        tray.hide()
 
     def test_offline_glow_and_polling_backoff(self):
         """Проверяем красное свечение при обрыве связи и ступенчатый бэкофф опросов."""

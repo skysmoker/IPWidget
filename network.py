@@ -25,6 +25,11 @@ WIN_CITY_FIXES = {
     "krasnogvardeyskiy": "Saint Petersburg",
 }
 
+# Кеш IPv6: проверять внешний IPv6 на каждом опросе избыточно.
+IPV6_CACHE_SECONDS = 600
+_ipv6_value = ""
+_ipv6_checked = 0.0
+
 
 class _IP_ADAPTER_UNICAST_ADDRESS_LH(ctypes.Structure):
     pass
@@ -122,13 +127,18 @@ def get_active_interface_info() -> str:
     return local_ip
 
 
-def fetch_ipv6() -> str:
-    """Проверяет наличие внешнего IPv6-маршрута и возвращает адрес, если он активен."""
+def fetch_ipv6(force: bool = False) -> str:
+    """Проверяет наличие внешнего IPv6-маршрута; результат кешируется на 10 минут."""
+    now = time.time()
+    if not force and now - _ipv6_checked < IPV6_CACHE_SECONDS:
+        return _ipv6_value
+
     endpoints = (
         "https://api6.ipify.org",
         "https://v6.ident.me",
     )
     headers = {"User-Agent": f"{APP_NAME}/{APP_VERSION}"}
+    result = ""
     for url in endpoints:
         try:
             resp = requests.get(url, headers=headers, timeout=2.5)
@@ -136,10 +146,14 @@ def fetch_ipv6() -> str:
                 candidate = resp.text.strip()
                 if ":" in candidate and len(candidate) <= 45:
                     socket.inet_pton(socket.AF_INET6, candidate)
-                    return candidate
+                    result = candidate
+                    break
         except Exception:
             continue
-    return ""
+
+    globals()["_ipv6_value"] = result
+    globals()["_ipv6_checked"] = time.time()
+    return result
 
 
 def iso2_to_iso3(iso2: str) -> str:
@@ -228,9 +242,11 @@ def _parse_response(data: dict) -> tuple[str, str, str, str, str]:
     return str(ip).strip(), str(iso2).strip(), normalize_city(str(city)), str(isp).strip(), str(tz).strip()
 
 
-def fetch_ip_info(api_urls: list) -> dict | None:
+def fetch_ip_info(api_urls: list, should_stop=None) -> dict | None:
     headers = {"User-Agent": f"{APP_NAME}/{APP_VERSION}"}
     for url in api_urls:
+        if should_stop is not None and should_stop():
+            return None
         try:
             t0 = time.perf_counter()
             resp = requests.get(url, headers=headers, timeout=5)

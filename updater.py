@@ -1,3 +1,4 @@
+import hashlib
 import os
 import sys
 import time
@@ -9,6 +10,24 @@ from config import APP_NAME, APP_VERSION, GITHUB_API_LATEST, save_config
 from i18n import t
 
 WEEKLY_CHECK_SECONDS = 7 * 24 * 60 * 60
+
+
+def sha256_file(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_digest(path: str, expected: str) -> bool:
+    """Сверяет SHA-256 файла с ожидаемым значением вида 'sha256:...' или просто хешем."""
+    value = (expected or "").strip().lower()
+    if not value:
+        return False
+    if value.startswith("sha256:"):
+        value = value.split(":", 1)[1]
+    return sha256_file(path) == value
 
 
 def parse_version(ver_str: str) -> tuple[int, ...]:
@@ -40,10 +59,12 @@ def check_github_release() -> dict | None:
     is_newer = remote_ver > local_ver
 
     exe_url = ""
+    exe_digest = ""
     for asset in data.get("assets", []):
         name = asset.get("name", "").lower()
         if name.endswith(".exe"):
             exe_url = asset.get("browser_download_url", "")
+            exe_digest = asset.get("digest") or ""
             break
 
     return {
@@ -52,6 +73,7 @@ def check_github_release() -> dict | None:
         "tag": tag,
         "notes": (data.get("body") or "").strip(),
         "exe_url": exe_url,
+        "exe_digest": exe_digest,
         "html_url": data.get("html_url", "")
     }
 
@@ -71,9 +93,10 @@ class UpdateDownloadWorker(QThread):
     progress = pyqtSignal(int)
     finished_download = pyqtSignal(str, str)  # (downloaded_path, error_msg)
 
-    def __init__(self, download_url: str):
+    def __init__(self, download_url: str, expected_digest: str = ""):
         super().__init__()
         self.download_url = download_url
+        self.expected_digest = expected_digest
 
     def run(self):
         try:
@@ -94,10 +117,31 @@ class UpdateDownloadWorker(QThread):
                             pct = min(100, int(downloaded * 100 / total))
                             self.progress.emit(pct)
 
+            # Без совпадения контрольной суммы файл не запускаем.
+            if not verify_digest(target_path, self.expected_digest):
+                try:
+                    os.remove(target_path)
+                except OSError:
+                    pass
+                self.finished_download.emit("", t("upd_integrity_err"))
+                return
+
             self.progress.emit(100)
             self.finished_download.emit(target_path, "")
         except Exception as e:
             self.finished_download.emit("", str(e))
+
+
+def _can_write(directory: str) -> bool:
+    """Проверяет, можно ли заменить файл в каталоге."""
+    probe = os.path.join(directory, ".ipwidget_write_check.tmp")
+    try:
+        with open(probe, "wb") as f:
+            f.write(b"x")
+        os.remove(probe)
+        return True
+    except OSError:
+        return False
 
 
 def apply_update_and_restart(new_exe_path: str) -> tuple[bool, str]:
@@ -112,6 +156,10 @@ def apply_update_and_restart(new_exe_path: str) -> tuple[bool, str]:
             return False, t("upd_save_err", error=e)
 
     current_exe = os.path.abspath(sys.executable)
+    current_dir = os.path.dirname(current_exe)
+    if not _can_write(current_dir):
+        return False, t("upd_no_write", dir=current_dir)
+
     pid = os.getpid()
     bat_path = os.path.join(tempfile.gettempdir(), "ipwidget_apply_update.bat")
 

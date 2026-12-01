@@ -277,7 +277,7 @@ class SettingsDialog(QDialog):
         self.update_progress.show()
         self.adjustSize()
 
-        self.download_worker = UpdateDownloadWorker(exe_url)
+        self.download_worker = UpdateDownloadWorker(exe_url, info.get("exe_digest", ""))
         self.download_worker.progress.connect(self.update_progress.setValue)
         self.download_worker.finished_download.connect(self._on_download_finished)
         self.download_worker.start()
