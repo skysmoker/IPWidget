@@ -1,23 +1,18 @@
-﻿# IPWidget
+# IPWidget
 
 **English** | [Русский](README.ru.md)
 
 A lightweight, minimalist Windows desktop widget built with Python and PyQt6 that displays your current public IP address, country flag, city, and connection status right on your screen.
 
-<div align="center">
-  <table>
-    <tr>
-      <td align="center" valign="middle">
-        <img src="https://github.com/user-attachments/assets/164d20d3-6729-4b3c-8f4a-45be2b4944d2" alt="IPWidget Settings" width="300">
-      </td>
-      <td align="center" valign="middle">
-        <img src="https://github.com/user-attachments/assets/fbbc2ea3-8b20-46b6-b157-d9516cef32cd" alt="DEU — Frankfurt am Main" width="220"><br><br>
-        <img src="https://github.com/user-attachments/assets/379f69a4-8b4a-4ce1-bbba-9907aef86253" alt="FIN — Helsinki" width="220"><br><br>
-        <img src="https://github.com/user-attachments/assets/bdb3c108-12a1-41a4-9f87-0ae2751ce045" alt="RUS — Moscow" width="220">
-      </td>
-    </tr>
-  </table>
-</div>
+## Screenshots
+
+![IPWidget widget with masked IP](screenshots/ipwidget-main.png)
+
+![Hover card with connection details](screenshots/ipwidget-hover.png)
+
+![Settings window](screenshots/ipwidget-settings.png)
+
+The screenshots use the built-in privacy mode, which masks the IP address until you hover over the widget.
 
 ## Features
 
@@ -29,6 +24,15 @@ A lightweight, minimalist Windows desktop widget built with Python and PyQt6 tha
 - **Fullscreen Auto-Hide:** Automatically hides when another application runs in fullscreen mode (games, videos, presentations).
 - **Bilingual Interface (EN / RU):** Automatically detects your Windows UI language on first launch, with instant switching between English and Russian in Settings.
 - **Built-in Auto-Updater:** Checks GitHub Releases for new versions and updates the standalone `.exe` seamlessly.
+
+## Requirements
+
+- Windows 10 or 11 (64-bit);
+- the standalone `.exe` needs no Python installation;
+- running from sources needs Python 3.12 and the packages from `requirements.txt`.
+
+Built with Python 3.12, PyQt6, requests and pycountry; the portable build is made with
+PyInstaller.
 
 ## Quick Start
 

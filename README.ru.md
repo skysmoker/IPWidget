@@ -4,20 +4,15 @@
 
 Лёгкий и минималистичный десктопный виджет для Windows на Python и PyQt6. Отображает ваш текущий внешний IP-адрес, флаг страны, город и индикатор состояния сети прямо поверх рабочего стола.
 
-<div align="center">
-  <table>
-    <tr>
-      <td align="center" valign="middle">
-        <img src="https://github.com/user-attachments/assets/3c6ccf76-b77b-4599-905f-6b50bb774208" alt="IPWidget Settings" width="300">
-      </td>
-      <td align="center" valign="middle">
-        <img src="https://github.com/user-attachments/assets/fbbc2ea3-8b20-46b6-b157-d9516cef32cd" alt="DEU — Frankfurt am Main" width="220"><br><br>
-        <img src="https://github.com/user-attachments/assets/379f69a4-8b4a-4ce1-bbba-9907aef86253" alt="FIN — Helsinki" width="220"><br><br>
-        <img src="https://github.com/user-attachments/assets/bdb3c108-12a1-41a4-9f87-0ae2751ce045" alt="RUS — Moscow" width="220">
-      </td>
-    </tr>
-  </table>
-</div>
+## Скриншоты
+
+![Виджет IPWidget со скрытым IP](screenshots/ipwidget-main.png)
+
+![Карточка при наведении](screenshots/ipwidget-hover.png)
+
+![Окно настроек](screenshots/ipwidget-settings.png)
+
+На скриншотах включён приватный режим: адрес скрыт до наведения курсора.
 
 ## Основные возможности
 
