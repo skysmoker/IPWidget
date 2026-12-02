@@ -2,13 +2,13 @@ import sys
 import os
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel,
-    QGraphicsDropShadowEffect
+    QGraphicsDropShadowEffect, QMessageBox
 )
 from PyQt6.QtCore import Qt, QTimer, QThread, pyqtSignal, QPoint
 from PyQt6.QtGui import QPixmap, QIcon, QColor, QCursor
 
 from config import (
-    ICON_ICO_PATH, load_config, save_config, is_windows_light_theme,
+    APP_NAME, ICON_ICO_PATH, load_config, save_config, is_windows_light_theme,
     get_autostart_enabled, set_autostart_enabled
 )
 from network import fetch_ip_info
@@ -567,14 +567,20 @@ class IPWidget(QWidget):
 
 def main():
     register_app_user_model_id()
-    mutex = acquire_single_instance_mutex()
-    if not mutex:
-        sys.exit(0)
 
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     if os.path.exists(ICON_ICO_PATH):
         app.setWindowIcon(QIcon(ICON_ICO_PATH))
+
+    try:
+        mutex = acquire_single_instance_mutex()
+    except OSError as exc:
+        QMessageBox.critical(None, APP_NAME, t("single_instance_err", error=exc))
+        sys.exit(1)
+
+    if not mutex:
+        sys.exit(0)
 
     widget = IPWidget()
     widget.show()

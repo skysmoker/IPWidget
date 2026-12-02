@@ -79,6 +79,7 @@ TRANSLATIONS = {
         "upd_bat_err": "Ошибка запуска установщика: {error}",
         "upd_integrity_err": "Контрольная сумма обновления не совпала с указанной в релизе. Файл удалён, обновление отменено.",
         "upd_no_write": "Нет прав на запись в папку приложения:\n{dir}\nСкачайте новую версию вручную со страницы релизов.",
+        "single_instance_err": "Не удалось проверить, запущен ли IPWidget уже:\n{error}",
     },
     "en": {
         # Main widget
@@ -157,6 +158,7 @@ TRANSLATIONS = {
         "upd_bat_err": "Failed to launch installer: {error}",
         "upd_integrity_err": "The update checksum does not match the one published in the release. The file was deleted and the update was cancelled.",
         "upd_no_write": "Cannot write to the application folder:\n{dir}\nDownload the new version manually from the releases page.",
+        "single_instance_err": "Could not check whether IPWidget is already running:\n{error}",
     },
 }
 

@@ -70,9 +70,18 @@ def register_app_user_model_id():
 
 
 def acquire_single_instance_mutex(name: str = "IPWidget_SingleInstance_Mutex_SkySmoker"):
+    """Возвращает handle мьютекса или None, если приложение уже запущено.
+
+    При невозможности создать мьютекс бросает OSError — это не «уже запущено»,
+    и пользователь должен увидеть сообщение, а не молчаливый выход.
+    """
+    kernel32.SetLastError(0)
     mutex = kernel32.CreateMutexW(None, False, name)
-    if kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+    error = kernel32.GetLastError()
+    if error == 183:  # ERROR_ALREADY_EXISTS
         return None
+    if not mutex:
+        raise OSError(error, "CreateMutexW failed")
     return mutex
 
 

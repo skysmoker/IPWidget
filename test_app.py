@@ -16,6 +16,7 @@ from config import DEFAULT_CONFIG, APP_VERSION
 from network import iso2_to_iso3, normalize_city, _parse_response
 from positioning import mask_ip_address
 from updater import parse_version, sha256_file, verify_digest
+from win_utils import acquire_single_instance_mutex
 from hover_card import HoverCard
 from settings_ui import SettingsDialog
 from tray import WidgetTray
@@ -114,6 +115,15 @@ class TestCoreLogic(unittest.TestCase):
             self.assertTrue(verify_digest(str(file_path), f"sha256:{digest}"))
             self.assertFalse(verify_digest(str(file_path), "0" * 64))
             self.assertFalse(verify_digest(str(file_path), ""))
+
+
+class TestSingleInstance(unittest.TestCase):
+    def test_second_instance_is_detected(self):
+        """Второй экземпляр должен получать отказ, а не запускаться рядом."""
+        name = f"IPWidget_Test_{os.getpid()}"
+        first = acquire_single_instance_mutex(name)
+        self.assertIsNotNone(first)
+        self.assertIsNone(acquire_single_instance_mutex(name))
 
 
 class TestUIComponents(unittest.TestCase):
