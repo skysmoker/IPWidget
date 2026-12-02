@@ -1,11 +1,17 @@
-﻿import os
+import atexit
+import os
 import tempfile
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPixmap, QPainter, QPen, QColor
 
 
+def _temp_icon_path(name: str) -> str:
+    return os.path.join(tempfile.gettempdir(), name).replace("\\", "/")
+
+
 def ensure_checkmark_icon() -> str:
-    icon_path = os.path.join(tempfile.gettempdir(), "ipwidget_checkmark_v1.png")
+    """Иконка галочки для чекбоксов; файл уникален для процесса и удаляется при выходе."""
+    icon_path = _temp_icon_path(f"ipwidget_checkmark_{os.getpid()}.png")
     if not os.path.exists(icon_path):
         pix = QPixmap(11, 11)
         pix.fill(Qt.GlobalColor.transparent)
@@ -19,7 +25,43 @@ def ensure_checkmark_icon() -> str:
         painter.drawLine(4, 8, 9, 3)
         painter.end()
         pix.save(icon_path, "PNG")
-    return icon_path.replace("\\", "/")
+        atexit.register(_remove_quietly, icon_path)
+    return icon_path
+
+
+def _remove_quietly(path: str) -> None:
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _arrow_icon_path(color: str, direction: str) -> str:
+    """Шеврон для выпадающих списков и счётчика; цвет темы входит в имя файла."""
+    safe_color = "".join(ch for ch in color if ch.isalnum())
+    icon_path = _temp_icon_path(f"ipwidget_arrow_{direction}_{safe_color}.png")
+    if os.path.exists(icon_path):
+        return icon_path
+
+    size = 24
+    pix = QPixmap(size, size)
+    pix.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pix)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pen = QPen(QColor(color), 3.0)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    if direction == "down":
+        painter.drawLine(6, 9, 12, 15)
+        painter.drawLine(12, 15, 18, 9)
+    else:
+        painter.drawLine(6, 15, 12, 9)
+        painter.drawLine(12, 9, 18, 15)
+    painter.end()
+    pix.save(icon_path, "PNG")
+    atexit.register(_remove_quietly, icon_path)
+    return icon_path
 
 
 def get_card_stylesheet(
@@ -77,6 +119,12 @@ def get_settings_stylesheet(is_light: bool, check_icon_path: str) -> tuple[str, 
         bg, fg, sub_fg, border = "#18181b", "#f4f4f5", "#a1a1aa", "#3f3f46"
         ctrl_bg, ctrl_hover, groove_bg = "#27272a", "#323238", "#2e2e34"
         accent, accent_hover, link_color = "#3b82f6", "#2563eb", "#60a5fa"
+
+    arrow_down = _arrow_icon_path(fg, "down")
+    arrow_up = _arrow_icon_path(fg, "up")
+    arrow_off_color = border if is_light else sub_fg
+    arrow_down_off = _arrow_icon_path(arrow_off_color, "down")
+    arrow_up_off = _arrow_icon_path(arrow_off_color, "up")
 
     qss = f"""
         QDialog {{
@@ -140,8 +188,9 @@ def get_settings_stylesheet(is_light: bool, check_icon_path: str) -> tuple[str, 
             color: {fg};
             border: 1px solid {border};
             border-radius: 5px;
-            padding: 3px 8px;
+            padding: 3px 26px 3px 8px;
             min-width: 155px;
+            min-height: 22px;
             selection-background-color: {accent};
             selection-color: #ffffff;
         }}
@@ -149,9 +198,61 @@ def get_settings_stylesheet(is_light: bool, check_icon_path: str) -> tuple[str, 
             background-color: {ctrl_hover};
             border-color: {accent};
         }}
+        QComboBox:disabled, QSpinBox:disabled {{
+            color: {sub_fg};
+        }}
         QComboBox::drop-down {{
+            subcontrol-origin: padding;
+            subcontrol-position: center right;
+            width: 22px;
             border: none;
+            background: transparent;
+        }}
+        QComboBox::down-arrow {{
+            image: url("{arrow_down}");
+            width: 10px;
+            height: 10px;
+        }}
+        QComboBox::down-arrow:disabled {{
+            image: url("{arrow_down_off}");
+        }}
+        QSpinBox::up-button {{
+            subcontrol-origin: border;
+            subcontrol-position: top right;
             width: 20px;
+            border-left: 1px solid {border};
+            border-top-right-radius: 4px;
+            background: transparent;
+        }}
+        QSpinBox::down-button {{
+            subcontrol-origin: border;
+            subcontrol-position: bottom right;
+            width: 20px;
+            border-left: 1px solid {border};
+            border-bottom-right-radius: 4px;
+            background: transparent;
+        }}
+        QSpinBox::up-button:hover, QSpinBox::down-button:hover {{
+            background-color: {ctrl_hover};
+        }}
+        QSpinBox::up-button:pressed, QSpinBox::down-button:pressed {{
+            background-color: {accent};
+        }}
+        QSpinBox::up-arrow {{
+            image: url("{arrow_up}");
+            width: 10px;
+            height: 10px;
+        }}
+        QSpinBox::down-arrow {{
+            image: url("{arrow_down}");
+            width: 10px;
+            height: 10px;
+        }}
+        QSpinBox::up-arrow:disabled {{
+            image: url("{arrow_up_off}");
+        }}
+        QSpinBox::down-arrow:disabled {{
+            image: url("{arrow_down_off}");
         }}
         QComboBox QAbstractItemView {{
             background-color: {ctrl_bg};
@@ -160,6 +261,11 @@ def get_settings_stylesheet(is_light: bool, check_icon_path: str) -> tuple[str, 
             selection-background-color: {accent};
             selection-color: #ffffff;
             outline: 0;
+            padding: 3px;
+        }}
+        QComboBox QAbstractItemView::item {{
+            min-height: 24px;
+            padding: 2px 8px;
         }}
         QCheckBox {{
             color: {fg};
@@ -208,3 +314,4 @@ def get_settings_stylesheet(is_light: bool, check_icon_path: str) -> tuple[str, 
         }}
     """
     return qss, link_color
+
