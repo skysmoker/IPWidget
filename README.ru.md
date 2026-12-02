@@ -1,4 +1,4 @@
-# IPWidget
+﻿# IPWidget
 
 [English](README.md) | **Русский**
 
@@ -6,11 +6,11 @@
 
 ## Скриншоты
 
-![Виджет IPWidget со скрытым IP](screenshots/ipwidget-main.png)
+![Виджет IPWidget со скрытым IP](screenshots/ipwidget-main-ru.png)
 
-![Карточка при наведении](screenshots/ipwidget-hover.png)
+![Карточка при наведении](screenshots/ipwidget-hover-ru.png)
 
-![Окно настроек](screenshots/ipwidget-settings.png)
+![Окно настроек](screenshots/ipwidget-settings-ru.png)
 
 На скриншотах включён приватный режим: адрес скрыт до наведения курсора.
 
@@ -42,3 +42,4 @@
 ## Автор и лицензия
 
 Разработчик: [Иван Черкез (@SkySmoker)](https://t.me/SkySmoker). Распространяется под лицензией MIT.
+
