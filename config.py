@@ -8,7 +8,7 @@ from logging.handlers import RotatingFileHandler
 from i18n import get_system_language
 
 APP_NAME = "IPWidget"
-APP_VERSION = "0.7.1"
+APP_VERSION = "0.7.2"
 AUTHOR_NAME = "SkySmoker"
 AUTHOR_URL = "https://t.me/SkySmoker"
 GITHUB_REPO = "skysmoker/IPWidget"

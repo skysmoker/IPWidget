@@ -2,10 +2,10 @@ import sys
 import os
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel,
-    QGraphicsDropShadowEffect, QMessageBox
+    QGraphicsDropShadowEffect, QMessageBox, QDialog
 )
 from PyQt6.QtCore import Qt, QTimer, QThread, pyqtSignal, QPoint
-from PyQt6.QtGui import QPixmap, QIcon, QColor, QCursor
+from PyQt6.QtGui import QPixmap, QIcon, QColor, QCursor, QFont, QFontMetrics
 
 from config import (
     APP_NAME, ICON_ICO_PATH, load_config, save_config, is_windows_light_theme,
@@ -108,6 +108,13 @@ class IPWidget(QWidget):
         self.fs_timer = QTimer(self)
         self.fs_timer.timeout.connect(self._check_fullscreen)
         self.fs_timer.start(1200)
+
+        # Слежение за сменой системной темы Windows.
+        self._system_light = is_windows_light_theme()
+        self._preview_backup = None
+        self.theme_timer = QTimer(self)
+        self.theme_timer.timeout.connect(self._check_system_theme)
+        self.theme_timer.start(15000)
 
         QTimer.singleShot(200, self.fetch_ip)
 
@@ -241,6 +248,15 @@ class IPWidget(QWidget):
         self._loc_px = max(10, int(round(12 * scale)))
         self._ip_px = max(11, int(round(13.5 * scale)))
         self.flag_label.setFixedSize(max(15, int(round(20 * scale))), max(10, int(round(14 * scale))))
+
+        # Табличные цифры и фиксированная минимальная ширина: виджет не «прыгает»
+        # при смене адреса и в режиме маски.
+        ip_font = QFont("Segoe UI")
+        ip_font.setPixelSize(self._ip_px)
+        ip_font.setWeight(QFont.Weight.Bold)
+        ip_font.setFeature(QFont.Tag("tnum"), 1)
+        self.ip_label.setFont(ip_font)
+        self.ip_label.setMinimumWidth(QFontMetrics(ip_font).horizontalAdvance("000.000.000.000"))
 
         self._update_card_style()
         self._refresh_ip_label_text(resize_window=False)
@@ -378,6 +394,17 @@ class IPWidget(QWidget):
 
         if changed and self.cfg.get("notify_on_change", True):
             self.tray.notify_ip_change(new_ip, loc_desc)
+
+    def _check_system_theme(self):
+        """Перерисовывает виджет, если Windows переключил светлую/тёмную тему."""
+        if self.cfg.get("theme", "system") != "system":
+            return
+        light = is_windows_light_theme()
+        if light != self._system_light:
+            self._system_light = light
+            self._update_card_style()
+            if self.hover_card.isVisible():
+                self._show_hover_card()
 
     def _check_fullscreen(self):
         if not self.cfg.get("always_on_top", True):
@@ -528,9 +555,31 @@ class IPWidget(QWidget):
 
         dlg = SettingsDialog(self.cfg, self, pending_update=pending)
         dlg.settings_changed.connect(self._on_settings_saved)
+        dlg.preview_changed.connect(self._apply_preview)
         dlg.adjustSize()
         dlg.move(calculate_dialog_pos(self.frameGeometry(), dlg.sizeHint().width(), dlg.sizeHint().height()))
-        dlg.exec()
+
+        self._preview_backup = dict(self.cfg)
+        result = dlg.exec()
+        dlg.preview_changed.disconnect(self._apply_preview)
+        if result != QDialog.DialogCode.Accepted:
+            self._restore_preview()
+        else:
+            self._preview_backup = None
+
+    def _apply_preview(self, preview: dict):
+        """Временно применяет прозрачность, масштаб и тему без сохранения настроек."""
+        for key in ("opacity", "scale", "theme"):
+            if key in preview:
+                self.cfg[key] = preview[key]
+        self._apply_theme_and_scale()
+
+    def _restore_preview(self):
+        if self._preview_backup is not None:
+            self.cfg = self._preview_backup
+            self._preview_backup = None
+            self._system_light = is_windows_light_theme()
+            self._apply_theme_and_scale()
 
     def _on_settings_saved(self, new_cfg: dict):
         self.cfg = new_cfg

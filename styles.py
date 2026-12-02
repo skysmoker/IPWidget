@@ -99,9 +99,6 @@ def get_card_stylesheet(
         }}
         QLabel#ipLabel {{
             color: {fg};
-            font-family: "Segoe UI", sans-serif;
-            font-size: {ip_px}px;
-            font-weight: 700;
         }}
         QLabel#statusDot {{
             color: #22c55e;
@@ -144,6 +141,12 @@ def get_settings_stylesheet(is_light: bool, check_icon_path: str) -> tuple[str, 
         QLabel#footerText {{
             color: {sub_fg};
             font-size: 10.5px;
+        }}
+        QLabel#sectionTitle {{
+            color: {sub_fg};
+            font-size: 10.5px;
+            font-weight: 700;
+            padding-top: 4px;
         }}
         QFrame#footerLine {{
             color: {border};

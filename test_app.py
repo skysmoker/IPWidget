@@ -153,6 +153,23 @@ class TestUIComponents(unittest.TestCase):
             tray.update_status("1.1.1.1", "AUS, Sydney", "2606:4700::1111")
             tray.hide()
 
+    def test_settings_preview_emits_live_values(self):
+        """Слайдеры должны сразу сообщать предпросмотр, не дожидаясь сохранения."""
+        i18n.set_language("en")
+        cfg = DEFAULT_CONFIG.copy()
+        with patch("settings_ui.get_autostart_enabled", return_value=False):
+            dialog = SettingsDialog(cfg)
+        received = []
+        dialog.preview_changed.connect(received.append)
+
+        dialog.op_slider.setValue(70)
+        dialog.sc_slider.setValue(120)
+
+        self.assertTrue(received)
+        self.assertEqual(received[-1]["opacity"], 0.7)
+        self.assertEqual(received[-1]["scale"], 120)
+        dialog.close()
+
     def test_tray_masks_ip_when_privacy_enabled(self):
         """Приватный режим должен скрывать адрес и в подсказке трея."""
         i18n.set_language("en")

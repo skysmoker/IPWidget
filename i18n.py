@@ -34,6 +34,9 @@ TRANSLATIONS = {
 
         # Окно настроек (settings_ui.py)
         "settings_title": "{app} — Настройки",
+        "group_appearance": "Внешний вид",
+        "group_behavior": "Поведение",
+        "group_updates": "Проверка и обновления",
         "settings_language": "Язык интерфейса:",
         "lang_auto": "Авто (система)",
         "lang_ru": "Русский",
@@ -113,6 +116,9 @@ TRANSLATIONS = {
 
         # Settings dialog
         "settings_title": "{app} — Settings",
+        "group_appearance": "Appearance",
+        "group_behavior": "Behavior",
+        "group_updates": "Polling and updates",
         "settings_language": "Language:",
         "lang_auto": "Auto (System)",
         "lang_ru": "Русский",

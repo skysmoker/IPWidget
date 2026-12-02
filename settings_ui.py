@@ -19,6 +19,7 @@ from i18n import t, set_language
 
 class SettingsDialog(QDialog):
     settings_changed = pyqtSignal(dict)
+    preview_changed = pyqtSignal(dict)
 
     def __init__(self, current_cfg: dict, parent=None, pending_update: dict | None = None):
         super().__init__(parent)
@@ -46,6 +47,8 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(8)
         layout.setContentsMargins(16, 14, 16, 11)
+
+        self._add_section(layout, "group_appearance")
 
         # Язык интерфейса
         lang_row = QHBoxLayout()
@@ -130,14 +133,8 @@ class SettingsDialog(QDialog):
         theme_row.addWidget(self.theme_combo)
         layout.addLayout(theme_row)
 
-        # Период опроса
-        int_row = QHBoxLayout()
-        int_row.addWidget(QLabel(t("settings_interval")))
-        self.int_spin = QSpinBox()
-        self.int_spin.setRange(5, 3600)
-        self.int_spin.setValue(int(self.cfg["interval"]))
-        int_row.addWidget(self.int_spin)
-        layout.addLayout(int_row)
+        # Период опроса перенесён в группу «Обновления» ниже.
+        self._add_section(layout, "group_behavior")
 
         # Переключатели
         self.mask_ip_cb = QCheckBox(t("cb_mask_ip"))
@@ -159,6 +156,17 @@ class SettingsDialog(QDialog):
         self.autostart_cb = QCheckBox(t("cb_autostart"))
         self.autostart_cb.setChecked(get_autostart_enabled())
         layout.addWidget(self.autostart_cb)
+
+        self._add_section(layout, "group_updates")
+
+        # Период опроса
+        int_row = QHBoxLayout()
+        int_row.addWidget(QLabel(t("settings_interval")))
+        self.int_spin = QSpinBox()
+        self.int_spin.setRange(5, 3600)
+        self.int_spin.setValue(int(self.cfg["interval"]))
+        int_row.addWidget(self.int_spin)
+        layout.addLayout(int_row)
 
         # Прогресс-бар загрузки обновления
         self.update_progress = QProgressBar()
@@ -212,6 +220,30 @@ class SettingsDialog(QDialog):
         footer_row.addStretch()
         footer_row.addWidget(self.author_label)
         layout.addLayout(footer_row)
+
+        # Живой предпросмотр прозрачности, масштаба и темы.
+        self.op_slider.valueChanged.connect(self._emit_preview)
+        self.sc_slider.valueChanged.connect(self._emit_preview)
+
+    def _add_section(self, layout: QVBoxLayout, title_key: str) -> None:
+        line = QFrame()
+        line.setFrameShape(QFrame.Shape.HLine)
+        line.setObjectName("footerLine")
+        layout.addSpacing(2)
+        layout.addWidget(line)
+
+        title = QLabel(t(title_key))
+        title.setObjectName("sectionTitle")
+        layout.addWidget(title)
+
+    def _emit_preview(self, *_args) -> None:
+        self.preview_changed.emit(
+            {
+                "opacity": round(self.op_slider.value() / 100.0, 2),
+                "scale": self.sc_slider.value(),
+                "theme": self.theme_items[self.theme_combo.currentIndex()][0],
+            }
+        )
 
     def _on_check_updates(self):
         if self.check_worker and self.check_worker.isRunning():
@@ -303,6 +335,7 @@ class SettingsDialog(QDialog):
 
     def _on_theme_preview(self):
         self._apply_theme(self.theme_items[self.theme_combo.currentIndex()][0])
+        self._emit_preview()
 
     def _apply_theme(self, theme_override: str | None = None):
         theme = theme_override or self.cfg.get("theme", "system")
